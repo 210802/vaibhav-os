@@ -45,6 +45,8 @@ await Promise.all([
     const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })).newPage();
     await p.goto(url); await p.waitForTimeout(400);
     check(`${Object.keys(o)[0]}: all seven listed`, (await p.locator(".s-stage").isVisible()) === false && (await p.locator(".s-entry a:visible, .s-entry-note:visible").count()) >= 7);
+    const cols = await p.$eval(".s-entry", (e) => [e, ...e.children].map((c) => Math.round(c.getBoundingClientRect().left)).concat(Math.round(e.getBoundingClientRect().width)));
+    check(`${Object.keys(o)[0]}: list is full width in three columns`, cols[4] > 1100 && cols[1] < cols[2] && cols[2] < cols[3], cols.join());
     if (o.reducedMotion) { await p.locator("#works").screenshot({ path: `${out}/ledger.png` }); }
   }),
 ]);
