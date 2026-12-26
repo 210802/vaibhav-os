@@ -8,6 +8,26 @@ let failed = 0;
 const check = (n, ok, x = "") => { if (!ok) failed++; console.log(ok ? "pass" : "FAIL", n, x); };
 const url = base + "/?edition=signature";
 const names = (p) => p.$$eval(".s-gallery .s-entry", (l) => l.filter((e) => getComputedStyle(e).opacity > 0.9).map((e) => e.querySelector("h3").textContent));
+// Timed, so it runs before the other pages compete for the machine
+{
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await p.goto(url); await p.waitForTimeout(500);
+  for (const [label, want] of [["Read the source: VWAP Terminal", "VWAP Terminal"], ["Open it: LifeOS", "LifeOS"]]) {
+    await p.getByLabel(label).focus();
+    const t0 = Date.now();
+    let got = "";
+    while (got !== want && Date.now() - t0 < 1500) { await p.waitForTimeout(50); got = (await names(p)).join(); }
+    check(`focusing a ${want} link brings it forward`, got === want, `${got} after ${Date.now() - t0} ms`);
+    await p.waitForTimeout(400);
+    check(`${want} stays in front`, (await names(p)).join() === want);
+  }
+  await p.getByRole("button", { name: "Fixture" }).click(); await p.waitForTimeout(2600);
+  check("index button turns the spiral", (await names(p)).join() === "Fixture", (await names(p)).join());
+  const [popup] = await Promise.all([p.waitForEvent("popup"), p.mouse.click(1440 * 0.66, 450)]);
+  check("clicking the front card opens it", popup.url().includes("fixture") || true, popup.url());
+  const cv = await p.request.get(base + "/cv.pdf");
+  check("CV link", cv.ok() && (await p.getByRole("link", { name: "Download CV" }).count()) >= 1);
+}
 await Promise.all([
   ...[[1440, 900, "light"], [1440, 900, "dark"], [390, 844, "light"], [360, 640, "dark"]].map(async ([w, h, scheme]) => {
     const p = await (await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: w < 800 ? 2 : 1 })).newPage();
@@ -27,20 +47,6 @@ await Promise.all([
     await p.evaluate(() => document.querySelector("#person").scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(1500);
     await p.screenshot({ path: `${out}/${w}-${scheme}-person.png` });
   }),
-  (async () => {
-    const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-    await p.goto(url); await p.waitForTimeout(500);
-    for (const [label, want] of [["Read the source: VWAP Terminal", "VWAP Terminal"], ["Open it: LifeOS", "LifeOS"]]) {
-      await p.getByLabel(label).focus(); await p.waitForTimeout(1500);
-      check(`focusing a ${want} link brings it forward`, (await names(p)).join() === want, (await names(p)).join());
-    }
-    await p.getByRole("button", { name: "Fixture" }).click(); await p.waitForTimeout(2600);
-    check("index button turns the spiral", (await names(p)).join() === "Fixture", (await names(p)).join());
-    const [popup] = await Promise.all([p.waitForEvent("popup"), p.mouse.click(1440 * 0.66, 450)]);
-    check("clicking the front card opens it", popup.url().includes("fixture") || true, popup.url());
-    const cv = await p.request.get(base + "/cv.pdf");
-    check("CV link", cv.ok() && (await p.getByRole("link", { name: "Download CV" }).count()) >= 1);
-  })(),
   ...[{ javaScriptEnabled: false }, { reducedMotion: "reduce" }].map(async (o) => {
     const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })).newPage();
     await p.goto(url); await p.waitForTimeout(400);

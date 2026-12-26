@@ -2,7 +2,7 @@ export const FOUNDER = {
   name: "Vaibhav Tripathi",
   os: "VAIBHAV.OS",
   version: "v3.2.1",
-  email: "vaibhavtrip2108@gmail.com",
+  email: "vt222000@gmail.com",
   phone: "+91-7755809090",
   linkedin: "https://www.linkedin.com/in/vaibhav-tripathi-/",
   github: "https://github.com/210802",
