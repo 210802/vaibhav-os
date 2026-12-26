@@ -59,7 +59,7 @@ export default function SpiralGallery() {
       raf = 0;
       const travel = el.offsetHeight - window.innerHeight;
       const goal = dwell(Math.min(1, Math.max(0, -el.getBoundingClientRect().top / Math.max(1, travel))) * (N - 1));
-      const dt = last ? Math.min(50, t - last) : 16;
+      const dt = last ? Math.min(400, t - last) : 16; // real time, so slow frames never make the details lag
       last = t;
       const next = Number.isNaN(shown) ? goal : shown + (goal - shown) * (1 - Math.exp(-dt / 90));
       shown = Math.abs(goal - next) < 0.0008 ? goal : next;

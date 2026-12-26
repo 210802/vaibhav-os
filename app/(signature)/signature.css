@@ -155,9 +155,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* The spiral. Only with scripting and motion allowed; otherwise the ledger above stands on its own. */
 .s-stage, .s-index { display: none; }
+.s-gallery, .s-gallery-pin { display: contents; } /* the plain list keeps the sheet's 12 columns */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .s-gallery { --card: min(39vw, 72svh, 640px); --steps: 6; height: calc(100svh + var(--steps) * 46svh); margin: 1rem calc(var(--margin) * -1) 0; padding-inline: var(--margin); overflow-x: clip; }
-  .s-gallery-pin { position: sticky; top: 0; height: 100svh; }
+  .s-gallery { display: block; --card: min(39vw, 72svh, 640px); --steps: 6; height: calc(100svh + var(--steps) * 46svh); margin: 1rem calc(var(--margin) * -1) 0; padding-inline: var(--margin); overflow-x: clip; }
+  .s-gallery-pin { display: block; position: sticky; top: 0; height: 100svh; }
   .s-stage { display: block; position: absolute; inset: 0; isolation: isolate; perspective: 1500px; perspective-origin: 65% 50%; }
   .s-card {
     position: absolute;
