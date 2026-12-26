@@ -153,6 +153,52 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .s-entry-links { grid-column: 10 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; font-size: 0.9375rem; }
 .s-entry-note { color: rgb(var(--quiet)); }
 
+/* The spiral. Only with scripting and motion allowed; otherwise the ledger above stands on its own. */
+.s-stage, .s-index { display: none; }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .s-gallery { --card: min(39vw, 72svh, 640px); --steps: 6; height: calc(100svh + var(--steps) * 46svh); margin: 1rem calc(var(--margin) * -1) 0; padding-inline: var(--margin); overflow-x: clip; }
+  .s-gallery-pin { position: sticky; top: 0; height: 100svh; }
+  .s-stage { display: block; position: absolute; inset: 0; isolation: isolate; perspective: 1500px; perspective-origin: 65% 50%; }
+  .s-card {
+    position: absolute;
+    left: 65%;
+    top: 50%;
+    width: var(--card);
+    aspect-ratio: 16 / 10;
+    margin: calc(var(--card) * -0.3125) 0 0 calc(var(--card) * -0.5);
+    background: rgb(var(--paper));
+    outline: 1px solid rgb(var(--ink) / 0.4);
+    will-change: transform;
+    cursor: pointer;
+  }
+  .s-card img, .s-card svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Sheets further round the spiral sink into the paper */
+  .s-card::after { content: ""; position: absolute; inset: 0; background: rgb(var(--paper)); opacity: var(--fade, 0); }
+  .s-gallery .s-ledger { display: grid; grid-template-columns: 1fr; position: absolute; left: 0; top: 24%; width: 29%; margin: 0; border: 0; }
+  .s-gallery .s-entry { grid-area: 1 / 1; display: block; padding: 0; border: 0; opacity: 0; pointer-events: none; transition: opacity 240ms linear; }
+  .s-gallery .s-entry[data-on] { opacity: 1; pointer-events: auto; }
+  .s-gallery .s-entry h3 { font-size: clamp(2rem, 3.4vw, 3.1rem); line-height: 1.05; margin-bottom: 1.1rem; }
+  .s-gallery .s-entry-links { flex-direction: row; gap: 1.75rem; margin-top: 1.5rem; }
+  .s-index { display: block; position: absolute; left: 0; bottom: 11%; width: 27%; font-size: 0.9375rem; color: rgb(var(--quiet)); }
+  .s-index li { display: inline-block; margin: 0 1.1rem 0.3rem 0; }
+  .s-index button { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 420ms cubic-bezier(0.65, 0, 0.2, 1); }
+  .s-index button:hover { color: rgb(var(--ink)); }
+  .s-index [aria-current] { color: rgb(var(--ink)); background-size: 100% 1px; }
+}
+.s-engraving { background: rgb(var(--paper)); }
+.s-engraving * { fill: none; stroke: rgb(var(--ink)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.s-engraving .thin { stroke-width: 0.8; opacity: 0.65; }
+.s-engraving .bold { stroke-width: 3; }
+.s-engraving .seal { stroke: rgb(var(--seal)); stroke-width: 2.4; }
+
+/* The person */
+.s-portrait { grid-column: 1 / span 5; aspect-ratio: 4 / 5; position: relative; background: #eef0ec; outline: 1px solid rgb(var(--ink) / 0.35); }
+.dark .s-portrait { background: #b9c1cf; }
+.s-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-person-words { grid-column: 7 / -1; align-self: center; }
+.s-person-words .s-hand { --size: calc((100vw - 2 * var(--margin)) * 0.0405); margin-bottom: 1.75rem; }
+.s-person-words p { max-width: 30em; margin-top: 0.9rem; }
+
 /* Sheet 7 */
 .s-letter { min-height: 80svh; }
 .s-letter-links { display: flex; flex-wrap: wrap; gap: 0.9rem 2.25rem; margin-top: 2.5rem; }
@@ -165,6 +211,18 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .s-entry { row-gap: 0.75rem; }
   .s-entry h3, .s-entry-body, .s-entry-links { grid-column: 1 / -1; }
   .s-entry-links { flex-direction: row; gap: 1.75rem; }
+  .s-portrait, .s-person-words { grid-column: 1 / -1; }
+  .s-person-words { margin-top: 3.5rem; }
+  .s-person-words .s-hand { --size: calc((100vw - 2 * var(--margin)) / 11.9); }
+}
+@media (max-width: 760px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .s-gallery { --card: min(72vw, 46svh); margin-top: 0; }
+  .s-stage { bottom: 40%; perspective: 900px; perspective-origin: 50% 50%; }
+  .s-card { left: 50%; }
+  .s-gallery .s-ledger { top: 62%; width: 100%; }
+  .s-gallery .s-entry h3 { font-size: 1.9rem; margin-bottom: 0.6rem; }
+  .s-gallery .s-entry-links { margin-top: 0.9rem; }
+  .s-index { display: none; }
 }
 
 /* The page wipe */

@@ -31,19 +31,20 @@ const open = async (opts, q = "&inkqa") => {
   await cdp.send("Performance.enable");
   const busy = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "TaskDuration").value * 1000;
   const t0 = await busy();
-  console.log("scroll", JSON.stringify(await p.evaluate(() => new Promise((done) => {
+  const run = await p.evaluate(() => new Promise((done) => {
     const f = []; let last = performance.now(), y = 0; const max = document.documentElement.scrollHeight - innerHeight;
     const s = (n) => { f.push(n - last); last = n; y += 14; scrollTo({ top: y, behavior: "instant" }); y < max ? requestAnimationFrame(s) : (f.shift(), f.sort((a, b) => a - b), done({ frames: f.length, median: f[f.length >> 1].toFixed(1), p95: f[Math.floor(f.length * 0.95)].toFixed(1), worst: f.at(-1).toFixed(1) })); };
     requestAnimationFrame(s);
-  }))));
-  console.log("main thread per scroll frame, ms", ((await busy() - t0) / 158).toFixed(1));
+  }));
+  console.log("scroll", JSON.stringify(run));
+  console.log("main thread per scroll frame, ms", ((await busy() - t0) / run.frames).toFixed(1));
   const written = (i) => p.evaluate((i) => new Promise((done) => { const t = performance.now(); const s = () => (__ink.director.progress()[i] >= 1 ? done(Math.round(performance.now() - t)) : performance.now() - t > 4000 ? done("never") : requestAnimationFrame(s)); s(); }), i);
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(2500);
   console.log("scrolled back, progress", JSON.stringify(await p.evaluate(() => __ink.director.progress())));
   await p.evaluate(() => scrollTo({ top: document.querySelector("#works").offsetTop, behavior: "instant" }));
   console.log("jump to Works: heading written after ms", await written(2));
   await p.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" }));
-  console.log("fling to end: last heading written after ms", await written(4), JSON.stringify(await p.evaluate(() => __ink.director.progress())));
+  console.log("fling to end: last heading written after ms", await written(await p.evaluate(() => __ink.director.progress().length - 1)), JSON.stringify(await p.evaluate(() => __ink.director.progress())));
   await p.context().close();
 }
 {

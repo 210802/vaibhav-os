@@ -60,7 +60,9 @@ function route(from: WriteSegment, to: WriteSegment): Pt[] {
   const pad = parseFloat(getComputedStyle(from.el.closest("section")!).paddingRight);
   const rail = w - pad * 0.48;
   const [sx, sy] = from.end, [ex, ey] = to.start;
-  const band = sheetTop + (to.top - sheetTop) * (small ? 0.32 : 0.36);
+  // Stay in the empty head of the sheet even when the phrase itself sits lower down
+  const headroom = parseFloat(getComputedStyle(to.el.closest("section")!).paddingTop);
+  const band = sheetTop + Math.min((to.top - sheetTop) * (small ? 0.32 : 0.36), headroom * 0.5);
   const [ox, oy] = from.endDir, lead = small ? 9 : 22;
   const pts: Pt[] = [[sx, sy], [sx + ox * lead, sy + oy * lead]];
   const railEnd = sheetTop - (small ? 60 : 84);
@@ -78,8 +80,8 @@ function route(from: WriteSegment, to: WriteSegment): Pt[] {
     pts.push([last[0], last[1] + 14]);
   }
   // Sweep left with a loop, then drop onto the first letter
-  const cx = w * (small ? 0.52 : 0.46), r = small ? 20 : 34;
-  pts.push([w * (small ? 0.82 : 0.72), band + r * 0.5]);
+  const cx = Math.max(w * (small ? 0.52 : 0.46), ex + (rail - ex) * 0.42), r = small ? 20 : 34;
+  pts.push([cx + (rail - cx) * 0.56, band + r * 0.5]);
   pts.push(...loop(cx, band, r, Math.PI / 2, 1));
   pts.push([Math.max(ex + 30, w * 0.24), band + r * 0.35]);
   // Come down the left margin and stop just short of the first letter, where the pen lifts

@@ -1,9 +1,15 @@
+import { existsSync } from "node:fs";
 import EditionToggle from "@/components/edition/EditionToggle";
 import Handwritten from "@/components/signature/Handwritten";
 import InkStage from "@/components/signature/InkStage";
 import NightToggle from "@/components/signature/NightToggle";
+import Portrait from "@/components/signature/Portrait";
+import SpiralGallery from "@/components/signature/SpiralGallery";
 import { FOUNDER } from "@/lib/data";
-import { HEADER, HERO, LETTER, PROJECTS, WORKS } from "@/lib/signature";
+import { HEADER, HERO, LETTER, PERSON } from "@/lib/signature";
+
+/** Read at build time: no file, no link. */
+const hasCv = existsSync("public/cv.pdf");
 
 export default function SignaturePage() {
   return (
@@ -13,6 +19,11 @@ export default function SignaturePage() {
         <EditionToggle to="comic" className="s-link s-link-quiet">
           {HEADER.comic}
         </EditionToggle>
+        {hasCv && (
+          <a className="s-link s-link-quiet" href="/cv.pdf" download="Vaibhav-Tripathi-CV.pdf">
+            {HEADER.cv}
+          </a>
+        )}
       </header>
 
       <main>
@@ -33,31 +44,19 @@ export default function SignaturePage() {
 
         <section id="works" className="s-sheet">
           <Handwritten phrase="The Works" as="h2" className="s-hand-heading" />
-          <ol className="s-ledger">
-            {PROJECTS.map((p) => (
-              <li key={p.id} className="s-entry">
-                <h3>{p.name}</h3>
-                <div className="s-entry-body">
-                  <p>{p.outcome}</p>
-                  <p className="s-entry-stack">{p.stack}</p>
-                </div>
-                <div className="s-entry-links">
-                  {p.live && (
-                    <a className="s-link" href={p.live} target="_blank" rel="noopener" aria-label={`${WORKS.live}: ${p.name}`}>
-                      {WORKS.live}
-                    </a>
-                  )}
-                  {p.source && (
-                    <a className="s-link" href={p.source} target="_blank" rel="noopener" aria-label={`${WORKS.source}: ${p.name}`}>
-                      {WORKS.source}
-                    </a>
-                  )}
-                  {p.note && <span className="s-entry-note">{p.note}</span>}
-                </div>
-              </li>
-            ))}
-          </ol>
+          <SpiralGallery />
           <span className="s-folio" aria-hidden>2</span>
+        </section>
+
+        <section id="person" className="s-sheet s-person">
+          <Portrait label={PERSON.portrait} />
+          <div className="s-person-words">
+            <Handwritten phrase="One real user beats fifty nods" as="h2" />
+            {PERSON.lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+          <span className="s-folio" aria-hidden>3</span>
         </section>
 
         <section id="letter" className="s-sheet s-letter">
