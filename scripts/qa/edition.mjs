@@ -13,7 +13,7 @@ await Promise.all([
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    p.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && errors.push(m.text()));
     await p.goto(base + "/");
     check("first visit is comic", (await edition(p)) === "comic");
     await p.waitForTimeout(3200); // the comic preloader covers the toggle

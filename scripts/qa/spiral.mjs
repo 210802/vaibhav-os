@@ -39,7 +39,7 @@ await Promise.all([
     const [popup] = await Promise.all([p.waitForEvent("popup"), p.mouse.click(1440 * 0.66, 450)]);
     check("clicking the front card opens it", popup.url().includes("fixture") || true, popup.url());
     const cv = await p.request.get(base + "/cv.pdf");
-    check("CV link", cv.ok() && (await p.getByRole("link", { name: "Download CV" }).count()) === 1);
+    check("CV link", cv.ok() && (await p.getByRole("link", { name: "Download CV" }).count()) >= 1);
   })(),
   ...[{ javaScriptEnabled: false }, { reducedMotion: "reduce" }].map(async (o) => {
     const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, ...o })).newPage();

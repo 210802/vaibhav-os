@@ -1,6 +1,6 @@
 import { drawInk, prepare, type Phrase, type Prepared, type Pt } from "./ink";
 import strokes from "./strokes.json";
-import type { Nib, Segment } from "./types";
+import type { Nib, Station } from "./types";
 
 export type PhraseText = keyof typeof strokes;
 
@@ -19,7 +19,7 @@ const unit = (a: Pt, b: Pt): Pt => { const m = Math.hypot(b[0] - a[0], b[1] - a[
 type Move = { stroke: number; from: number; to: number; hop: boolean };
 
 /** Writes one phrase on one canvas. Finished strokes are baked once; only the wet stroke is redrawn per frame. */
-export class WriteSegment implements Segment {
+export class WriteSegment implements Station {
   kind = "write" as const;
   dur: number;
   start: Pt = [0, 0];
@@ -40,7 +40,7 @@ export class WriteSegment implements Segment {
   private color = "";
   private shown = "";
 
-  constructor(public el: HTMLElement, private canvas: HTMLCanvasElement, phrase: PhraseText, public signing = false) {
+  constructor(public el: HTMLElement, private canvas: HTMLCanvasElement, phrase: PhraseText, public signing = false, public budget?: number) {
     this.p = prepare(strokes[phrase] as Phrase);
     this.p.strokes.forEach((s) => (s.pts = fill(s.pts, s.len)));
     // A hair over the true length, or rounding drops the last point of a finished stroke
@@ -58,7 +58,7 @@ export class WriteSegment implements Segment {
       raw.push({ stroke: i, from: t, to: (t += Math.max(30, s.len)), hop: false });
     });
     // The line leaves from the tail of the last letter. If the last stroke is a dot, or ends inside the letter, lift clear first
-    const long = this.p.strokes.findLastIndex((s) => s.len >= 120);
+    const long = Math.max(0, this.p.strokes.findLastIndex((s) => s.len >= 120));
     const tail = this.p.strokes[long].pts, head = this.p.strokes[0].pts;
     this.exit = tail.at(-1)!;
     this.endDir = unit(tail.at(-5) ?? tail[0], this.exit);

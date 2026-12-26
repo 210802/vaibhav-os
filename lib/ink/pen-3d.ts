@@ -4,7 +4,7 @@ import {
   ShaderMaterial, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer, type Material,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { penScale, type PenView, type Pose } from "./types";
+import { PARTS, type PartName, type PenView, type Pose } from "./types";
 
 /** Units: the pen is 130 long, nib tip at the origin, axis along +y, top of the nib facing +z. */
 const TILT = 0.6; // towards the viewer
@@ -105,6 +105,10 @@ export function buildPen() {
     ring(6.42, 50.2, 0.22),
     new Mesh(lathe([[4.5, 124.8], [4.62, 125.6], [4.4, 126.6], [3.4, 129], [1.8, 130.1], [0, 130.4]]), silver)
   );
+  // A drop of ink, only seen when the pen is open. Built at the origin of its own slot
+  const drop = new Mesh(lathe([[0, 0], [1.6, 0.5], [3.1, 2], [3.7, 4], [3.3, 6], [2.1, 8], [0.9, 9.6], [0, 10.4]]), new MeshPhysicalMaterial({ color: 0x101f5c, roughness: 0.05, clearcoat: 1 }));
+  drop.position.y = PARTS.ink.at;
+  part("ink", drop);
   const cap = part(
     "cap",
     new Mesh(lathe([[7.2, 0], [7.5, 1], [7.7, 20], [7.4, 44], [6.4, 56], [5.4, 60], [0, 60]]), lacquer),
@@ -146,7 +150,7 @@ export class Pen3D implements PenView {
   private rig = new Group();
   private pen = buildPen();
   private shade = shadow();
-  private scale = 3;
+  private parts = Object.fromEntries(this.pen.children.map((c) => [c.name, c])) as Record<PartName, Group>;
   private size = { w: 1, h: 1 };
   private drawn = "";
   private ready = false;
@@ -184,7 +188,6 @@ export class Pen3D implements PenView {
     const ratio = Math.min(1.75, window.devicePixelRatio || 1);
     if (w === this.size.w && h === this.size.h && ratio === this.renderer.getPixelRatio()) return;
     this.size = { w, h };
-    this.scale = penScale(w);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
     this.camera.right = w;
@@ -195,23 +198,32 @@ export class Pen3D implements PenView {
 
   show(p: Pose) {
     if (!this.ready) return;
-    const reach = 140 * this.scale;
+    const reach = 140 * p.scale;
     const away = p.y < -20 || p.y > this.size.h + reach;
     const dark = document.documentElement.classList.contains("dark");
-    const key = away ? "away" : `${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.lift.toFixed(3)} ${p.lean.toFixed(2)} ${p.shiftX.toFixed(2)} ${p.shiftY.toFixed(2)} ${dark}`;
+    const key = away ? "away" : `${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.lift.toFixed(3)} ${p.lean.toFixed(2)} ${p.shiftX.toFixed(2)} ${p.shiftY.toFixed(2)} ${p.turn.toFixed(4)} ${p.open.toFixed(4)} ${p.cap.toFixed(4)} ${p.scale.toFixed(3)} ${dark}`;
     if (key === this.drawn) return;
     this.drawn = key;
     this.rig.visible = this.shade.visible = !away;
+    this.pen.rotation.x = TILT * (1 - p.turn);
+    for (const [name, part] of Object.entries(PARTS) as [PartName, (typeof PARTS)[PartName]][])
+      if (name !== "cap") this.parts[name].position.y = (part.apart - part.at) * p.open;
+    this.parts.ink.visible = p.open > 0.02;
+    // Taken apart, the cap slides in from the far end. At rest it comes the other way, closed end first, over the nib
+    const { cap } = this.parts;
+    cap.visible = p.open > 0.001 || p.cap > 0.001;
+    cap.rotation.z = p.cap > 0 ? Math.PI : 0;
+    cap.position.y = p.cap > 0 ? 47 - 95 * (1 - p.cap) : PARTS.cap.apart + 150 * (1 - p.open);
     this.rig.position.set(p.x + p.shiftX, -(p.y + p.shiftY), 0);
     this.rig.rotation.z = (-p.lean * Math.PI) / 180;
-    this.rig.scale.setScalar(this.scale);
+    this.rig.scale.setScalar(p.scale);
     this.shade.position.x = p.x + p.shiftX * 0.5 + p.lift * 9;
     this.shade.position.y = -(p.y + p.shiftY * 0.5 + p.lift * 11);
     this.shade.rotation.z = (-(p.lean + 13) * Math.PI) / 180;
-    this.shade.scale.setScalar(this.scale);
+    this.shade.scale.setScalar(p.scale);
     const u = (this.shade.material as ShaderMaterial).uniforms;
     u.lift.value = p.lift;
-    u.strength.value = dark ? 0.62 : 0.36;
+    u.strength.value = (dark ? 0.62 : 0.36) * (1 - p.turn);
     (u.ink.value as Color).set(dark ? 0x02040c : 0x0a1026);
     this.renderer.render(this.scene, this.camera);
     this.canvas.style.opacity = "1";

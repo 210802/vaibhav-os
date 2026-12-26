@@ -23,6 +23,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { background: rgb(var(--paper)); -webkit-text-size-adjust: 100%; }
 body, h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+p { text-wrap: pretty; }
 ol, ul { padding: 0; list-style: none; }
 body {
   color: rgb(var(--text));
@@ -113,7 +114,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.s-hand-heading { --size: clamp(4rem, 9.4vw, 8.5rem); }
+.s-hand-heading { --size: min(clamp(4rem, 9.4vw, 8.5rem), (100vw - 2 * var(--margin)) / (var(--w) + 0.15)); }
 
 .s-line { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; overflow: visible; pointer-events: none; }
 .s-line path { fill: none; stroke: rgb(var(--ink)); stroke-width: 1.7; stroke-linecap: round; visibility: hidden; }
@@ -193,16 +194,90 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .s-engraving .seal { stroke: rgb(var(--seal)); stroke-width: 2.4; }
 
 /* The person */
-.s-portrait { grid-column: 1 / span 5; aspect-ratio: 4 / 5; position: relative; background: #eef0ec; outline: 1px solid rgb(var(--ink) / 0.35); }
+.s-portrait { grid-column: 1 / span 5; aspect-ratio: 4 / 5; position: relative; }
 .dark .s-portrait { background: #b9c1cf; }
 .s-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .s-person-words { grid-column: 7 / -1; align-self: center; }
 .s-person-words .s-hand { --size: calc((100vw - 2 * var(--margin)) * 0.0405); margin-bottom: 1.75rem; }
 .s-person-words p { max-width: 30em; margin-top: 0.9rem; }
 
-/* Sheet 7 */
-.s-letter { min-height: 80svh; }
-.s-letter-links { display: flex; flex-wrap: wrap; gap: 0.9rem 2.25rem; margin-top: 2.5rem; }
+/* Sheet 3: two studies */
+.s-title { color: rgb(var(--ink)); font: 400 clamp(2.6rem, 5vw, 4.4rem)/1.05 var(--font-caslon-display), Georgia, serif; }
+.s-study { display: grid; grid-template-columns: subgrid; margin-top: clamp(3.5rem, 9vh, 6rem); align-items: center; }
+.s-study + .s-study { margin-top: clamp(6rem, 18vh, 10rem); }
+.s-study h3 { color: rgb(var(--ink)); font: 400 clamp(1.8rem, 2.6vw, 2.4rem)/1.1 var(--font-caslon-display), Georgia, serif; }
+.s-study-text { grid-column: 9 / -1; }
+.s-study-text p { margin-top: 0.9rem; }
+.s-study-text ul { margin-top: 1.4rem; border-top: 1px solid rgb(var(--quiet) / 0.45); font-size: 1rem; }
+.s-study-text li { padding: 0.7rem 0; border-bottom: 1px solid rgb(var(--quiet) / 0.45); }
+.s-chart { grid-column: 1 / span 7; position: relative; }
+.s-chart figcaption { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9375rem; color: rgb(var(--quiet)); }
+.s-chart svg { display: block; width: 100%; overflow: visible; }
+.s-chart path { fill: none; stroke: rgb(var(--ink)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.s-chart .s-rule { stroke: rgb(var(--quiet)); stroke-width: 1; }
+.s-chart .s-flag { stroke: rgb(var(--seal)); stroke-width: 2.6; }
+.s-hand-note { --size: clamp(2rem, 2.9vw, 2.7rem); position: absolute; left: 77%; top: 27%; margin: 0; }
+.s-study-wide { align-items: start; row-gap: 1.75rem; }
+.s-study-wide .s-study-text { grid-column: 1 / span 8; }
+.s-compare { --x: 50%; grid-column: 1 / span 8; position: relative; aspect-ratio: 16 / 10; outline: 1px solid rgb(var(--ink) / 0.4); overflow: clip; }
+.s-compare img, .s-sketch { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-sketch { background: rgb(var(--paper)); clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.s-sketch * { fill: none; stroke: rgb(var(--ink)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-sketch .bold { stroke-width: 5; }
+.s-sketch .thin { stroke-width: 1.1; opacity: 0.7; }
+.s-compare-bar { position: absolute; inset: 0 auto 0 var(--x); width: 2px; margin-left: -1px; background: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--paper)); }
+.s-compare-bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: 15px; height: 15px; translate: -50% -50%; rotate: 45deg; background: rgb(var(--ink)); outline: 1.5px solid rgb(var(--paper)); }
+.s-compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.s-compare:has(input:focus-visible) { outline: 2px solid rgb(var(--ink)); outline-offset: 5px; }
+.s-compare-tag { position: absolute; bottom: 0; left: 0; padding: 0.3rem 0.8rem; background: rgb(var(--paper)); color: rgb(var(--ink)); font-size: 0.875rem; pointer-events: none; }
+.s-compare-tag:last-child { left: auto; right: 0; }
+.s-closing { grid-column: 1 / span 8; color: rgb(var(--ink)); font: 400 clamp(1.4rem, 2vw, 1.8rem)/1.35 var(--font-caslon-display), Georgia, serif; }
+.s-margin-note { grid-column: 9 / -1; grid-row: 2; align-self: end; padding-top: 1rem; border-top: 1px solid rgb(var(--quiet) / 0.6); font-size: 0.9375rem; }
+.s-margin-note h3 { font-size: 1.35rem; }
+.s-margin-note p { margin-top: 0.7rem; }
+
+/* Sheet 4: the instrument. Without a pin it is simply open and labelled */
+.s-instrument { --turn: 1; --open: 1; margin-top: 3rem; }
+.s-parts { position: relative; height: 34rem; }
+.s-part { position: static; }
+.s-part svg {
+  position: absolute; top: 50%; left: calc(var(--at) * 100%); width: calc(var(--len) * 100%); overflow: visible;
+  transform: translate(calc((1 - var(--open)) * var(--shut) / var(--len) * 100%), -50%); opacity: var(--turn);
+}
+[data-pen="3d"] .s-part svg { visibility: hidden; }
+.s-part-text {
+  --gap: clamp(3.4rem, 9vh, 5.4rem);
+  position: absolute; left: calc((var(--at) + var(--len) / 2) * 100%); bottom: calc(50% + 2.4rem); width: 14.5rem; padding: 0 0 var(--gap) 0.9rem;
+  border-left: 1px solid rgb(var(--ink) / 0.55); font-size: 0.9375rem; line-height: 1.45;
+  opacity: calc((var(--open) - 0.55) * 2.6);
+}
+.s-part[data-low] .s-part-text { bottom: auto; top: calc(50% + 2.4rem); padding: var(--gap) 0 0 0.9rem; }
+.s-part[data-part="cap"] .s-part-text { width: 11rem; translate: -100%; padding-left: 0; padding-right: 0.9rem; border: 0; border-right: 1px solid rgb(var(--ink) / 0.55); text-align: right; }
+.s-part h3 { color: rgb(var(--ink)); font: 400 1.5rem/1.15 var(--font-caslon-display), Georgia, serif; }
+.s-part-name { color: rgb(var(--quiet)); }
+@media (min-width: 1000px) and (min-height: 600px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .s-instrument { height: 250svh; margin-top: -16svh; }
+  .s-instrument-pin { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; }
+  .s-parts { height: min(100svh, 40rem); }
+}
+
+/* Sheet 5: the record, quiet on purpose */
+.s-entry-when { grid-column: 1 / span 3; color: rgb(var(--quiet)); }
+.s-record-body { grid-column: 4 / span 6; }
+.s-record-body p:last-child:not(.s-entry-stack) { margin-top: 0.8rem; }
+.s-record-cv { margin-top: 1.75rem; }
+.s-record-cv .s-link { background-size: 100% 1px; }
+
+/* Sheet 7: the letter */
+.s-letter { min-height: 100svh; }
+.s-invitation { max-width: 27em; margin-top: 2.25rem; }
+.s-write { position: relative; justify-self: start; margin-top: 2.25rem; }
+.s-write svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: rgb(var(--ink)); }
+.s-write a { position: relative; display: block; padding: 0.95rem 2.1rem 1rem; background: rgb(var(--ink)); color: rgb(var(--paper)); text-decoration: none; }
+.s-letter-links { display: flex; flex-wrap: wrap; gap: 0.9rem 2rem; margin-top: 2.25rem; }
+.s-signoff { display: flex; align-items: center; margin-top: 5.5rem; }
+.s-signoff .s-hand { --size: 5.5rem; flex: none; }
+.s-seal { width: 300px; height: 300px; margin: -70px 0 -70px -78px; color: rgb(var(--seal)); pointer-events: none; }
 
 @media (max-width: 760px) {
   .s-header { padding-block: 1rem; gap: 1.5rem; }
@@ -212,6 +287,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .s-entry { row-gap: 0.75rem; }
   .s-entry h3, .s-entry-body, .s-entry-links { grid-column: 1 / -1; }
   .s-entry-links { flex-direction: row; gap: 1.75rem; }
+  .s-study-text, .s-chart, .s-compare, .s-closing, .s-study-wide .s-study-text, .s-margin-note, .s-entry-when, .s-record-body { grid-column: 1 / -1; grid-row: auto; }
+  .s-hand-note { left: 0; top: 56%; --size: 1.95rem; }
+  .s-chart { margin-bottom: 3.5rem; }
+  .s-signoff { margin-bottom: 5rem; }
   .s-portrait, .s-person-words { grid-column: 1 / -1; }
   .s-person-words { margin-top: 3.5rem; }
   .s-person-words .s-hand { --size: calc((100vw - 2 * var(--margin)) / 11.9); }
@@ -226,6 +305,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .s-index { display: none; }
 }
 
+@media (max-width: 999px) {
+  .s-parts { height: auto; }
+  .s-part { display: grid; grid-template-columns: 36% 1fr; gap: 1.5rem; align-items: center; padding: 1.1rem 0; border-bottom: 1px solid rgb(var(--quiet) / 0.35); }
+  .s-part svg { position: static; transform: none; width: auto; max-width: 100%; height: 2.4rem; justify-self: center; }
+  .s-part .s-part-text, .s-part[data-low] .s-part-text, .s-part[data-part="cap"] .s-part-text { position: static; width: auto; padding: 0; border: 0; translate: none; text-align: left; }
+  [data-pen="3d"] .s-part svg { visibility: visible; }
+}
+
 /* The page wipe */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) { animation: none; }
@@ -235,4 +322,40 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (prefers-reduced-motion: reduce) {
   .s-link, .s-pen canvas, .s-pen svg { transition: none; }
+}
+
+/* On paper: a plain one-page résumé */
+@media print {
+  @page { size: A4; margin: 13mm 15mm; }
+  :root, .dark { --paper: 255 255 255; --ink: 26 39 86; --text: 20 22 28; --quiet: 80 86 98; color-scheme: light; }
+  html, body { background: none; }
+  body { font-size: 8.8pt; line-height: 1.36; }
+  .s-page { background: none; }
+  .dark .s-page::before, .s-header, .s-pen, .s-line, .s-hero-links, .s-folio, .s-stage, .s-index, #studies, #person, .s-write, .s-signoff, .s-invitation, .s-part svg, .s-part-name, .s-entry-links, .s-record-cv,
+  .s-letter-links button, .s-letter .s-hand { display: none !important; }
+  main { display: flex; flex-direction: column; }
+  #signature { order: 1; } #letter { order: 2; } #instrument { order: 3; } #record { order: 4; } #works { order: 5; }
+  .s-sheet { display: block; min-height: 0; padding: 0; margin-bottom: 3.5mm; break-inside: avoid; }
+  .s-hand { width: auto !important; margin: 0 !important; aspect-ratio: auto !important; font-size: 15pt !important; }
+  .s-hero .s-hand { font-size: 27pt !important; }
+  .s-hand canvas { display: none; }
+  .s-hand-text { position: static; clip-path: none; width: auto; height: auto; }
+  /* On a résumé the sheets go by their plain names */
+  #instrument .s-hand-text, #works .s-hand-text, #record .s-title { font-size: 0; }
+  #instrument .s-hand-text::after, #works .s-hand-text::after, #record .s-title::after { font-size: 15pt; content: "Skills"; }
+  #works .s-hand-text::after { content: "Projects"; }
+  #record .s-title::after { content: "Experience and education"; }
+  .s-intro { margin-top: 1.5mm; max-width: none; font-size: 10pt; }
+  .s-letter-links { margin: 0; gap: 1mm 6mm; }
+  .s-letter-links a::after { content: " " attr(href); color: rgb(var(--quiet)); }
+  .s-instrument, .s-instrument-pin, .s-parts, .s-gallery, .s-gallery-pin { display: block !important; position: static !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  .s-part { display: block; padding: 0; border: 0; }
+  .s-part .s-part-text, .s-part[data-low] .s-part-text, .s-part[data-part="cap"] .s-part-text { position: static; display: grid; grid-template-columns: 24mm 1fr; width: auto; padding: 0; border: 0; opacity: 1; translate: none; text-align: left; font-size: inherit; line-height: inherit; }
+  .s-part h3 { font: inherit; }
+  .s-ledger, .s-gallery .s-ledger { display: block; position: static; width: auto; margin: 1mm 0 0; }
+  .s-entry, .s-gallery .s-entry { display: block; opacity: 1; padding: 1.4mm 0; border-bottom: 1px solid rgb(var(--quiet) / 0.35); }
+  .s-entry h3, .s-gallery .s-entry h3 { font-size: 11pt; margin: 0; }
+  .s-entry-body, .s-record-body { max-width: none; }
+  .s-entry-stack { margin: 0; font-size: inherit; }
+  .s-record-body p:last-child:not(.s-entry-stack) { margin-top: 0.5mm; }
 }

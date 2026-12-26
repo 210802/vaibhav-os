@@ -1,8 +1,7 @@
 import gsap from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import type { Pt } from "./ink";
-import type { Nib, Segment } from "./types";
-import type { WriteSegment } from "./write";
+import type { Nib, Segment, Station } from "./types";
 
 gsap.registerPlugin(DrawSVGPlugin);
 
@@ -52,7 +51,7 @@ const loop = (cx: number, cy: number, r: number, from: number, dir: 1 | -1, slan
     return [cx + x - y * slant, cy + y];
   });
 
-function route(from: WriteSegment, to: WriteSegment): Pt[] {
+function route(from: Station, to: Station): Pt[] {
   const w = document.documentElement.clientWidth;
   const sheet = to.el.closest("section")!.getBoundingClientRect();
   const sheetTop = sheet.top + window.scrollY;
@@ -67,26 +66,71 @@ function route(from: WriteSegment, to: WriteSegment): Pt[] {
   const pts: Pt[] = [[sx, sy], [sx + ox * lead, sy + oy * lead]];
   const railEnd = sheetTop - (small ? 60 : 84);
 
+  const home = to.el.closest("section")!, same = home === from.el.closest("section");
+  const group = from.el.closest("[data-ink-group]");
+  if (same) {
+    // Down the empty right side, back above the next word
+    const over = to.top - (small ? 14 : 30), cx = w * 0.5, r = small ? 14 : 26, side = small ? rail : w * 0.78;
+    pts.push([sx + (side - sx) * 0.5, sy + 14], [side, sy + 90], [side, sy + 106], [side - (small ? 0 : 14), over - 90]);
+    pts.push([cx + (side - cx) * 0.5, over + r * 0.4], ...loop(cx, over, r, Math.PI / 2, 1), [ex + 70, over + 4], [Math.max(6, ex - (small ? 5 : 20)), over + (ey - over) * 0.55], [ex, ey]);
+    return pts;
+  }
   if (from.signing && !small) {
     // The hero's right half is empty: one loose loop on the way down
     const cx = w * 0.79, cy = sy + (railEnd - sy) * 0.56, r = Math.min(46, w * 0.034);
     pts.push([Math.min(rail - 6, sx + 62), sy + 24], [Math.min(rail - 12, sx + 44), sy + 112]);
     pts.push(...loop(cx, cy, r, 0, 1, -0.2), [cx + r * 1.35, cy + r * 1.9], [cx + r * 1.1, railEnd - 10]);
   } else {
-    pts.push([sx + (rail - sx) * 0.45, sy + 16], [rail, sy + (small ? 60 : 110)], [rail, sy + (small ? 72 : 126)]);
-    const len = railEnd - sy - 140, n = Math.max(1, Math.round(len / 420));
-    for (let i = 1; i <= n; i++) pts.push([rail + (i % 2 ? -1 : 1) * Math.min(7, pad * 0.12), sy + 140 + (len * i) / n]);
+    let y0 = sy + (small ? 60 : 110);
+    if (group) {
+      // Leave a figure by the gutter and cross underneath it, never through the text beside it
+      const box = (small ? group : group.parentElement!).getBoundingClientRect(), under = box.bottom + window.scrollY + (small ? 14 : 56);
+      const gx = sx + (small ? 16 : 26);
+      pts.push([gx, sy + 40], [gx, under - (small ? 26 : 60)], [gx + (small ? 24 : 60), under], [gx + (rail - gx) * 0.6, under]);
+      y0 = under + (small ? 40 : 90);
+    } else pts.push([sx + (rail - sx) * 0.45, sy + 16]);
+    pts.push([rail, y0], [rail, y0 + 14]);
+    const len = railEnd - y0 - 30, n = Math.max(1, Math.round(len / 420));
+    for (let i = 1; i <= n; i++) pts.push([rail + (i % 2 ? -1 : 1) * Math.min(7, pad * 0.12), y0 + 30 + (len * i) / n]);
     const last = pts.at(-1)!;
     pts.push([last[0], last[1] + 14]);
   }
-  // Sweep left with a loop, then drop onto the first letter
+  // Sweep left with a loop, then drop towards the first letter
   const cx = Math.max(w * (small ? 0.52 : 0.46), ex + (rail - ex) * 0.42), r = small ? 20 : 34;
   pts.push([cx + (rail - cx) * 0.56, band + r * 0.5]);
   pts.push(...loop(cx, band, r, Math.PI / 2, 1));
   pts.push([Math.max(ex + 30, w * 0.24), band + r * 0.35]);
-  // Come down the left margin and stop just short of the first letter, where the pen lifts
-  pts.push([Math.max(6, ex - (small ? 6 : 26)), band + (ey - band) * 0.5], [ex, ey]);
+  // Come down the margin, clear of anything typeset above the target, and stop where the pen lifts or draws
+  const margin = ex > w * 0.4 ? ex - 26 : Math.max(6, Math.min(ex - (small ? 6 : 26), pad * (small ? 0.4 : 0.66)));
+  pts.push([margin, band + (ey - band) * 0.5]);
+  if (ey - band > 220 && ex - margin > 14) pts.push([margin, ey - 46]);
+  pts.push([ex, ey]);
   return pts;
+}
+
+/** A lift from one drawing to the next on the same sheet. Leaves no ink. */
+export class HopSegment implements Segment {
+  kind = "line" as const;
+  el: Element;
+  dur = 160;
+  start: Pt = [0, 0];
+  end: Pt = [0, 0];
+  top = 0;
+  bottom = 0;
+  constructor(private from: Station, private to: Station) { this.el = to.el; }
+  measure() {
+    this.start = this.from.end;
+    this.end = this.to.start;
+    this.top = Math.min(this.start[1], this.end[1]);
+    this.bottom = Math.max(this.start[1], this.end[1]);
+  }
+  invalidate() {}
+  draw(u: number): Nib {
+    const e = u * u * (3 - 2 * u), lift = Math.sin(Math.PI * u);
+    return { x: this.start[0] + (this.end[0] - this.start[0]) * e, y: this.start[1] + (this.end[1] - this.start[1]) * e - lift * 12, lift };
+  }
+  uAbove(y: number) { return this.bottom < y ? 1 : 0; }
+  dispose() {}
 }
 
 export class LineSegment implements Segment {
@@ -102,7 +146,7 @@ export class LineSegment implements Segment {
   private tween: gsap.core.Tween | null = null;
   private d = "";
 
-  constructor(svg: SVGSVGElement, private from: WriteSegment, private to: WriteSegment) {
+  constructor(svg: SVGSVGElement, private from: Station, private to: Station) {
     this.el = document.createElementNS("http://www.w3.org/2000/svg", "path");
     svg.appendChild(this.el);
   }

@@ -5,7 +5,7 @@ const [out, base = "http://localhost:3100"] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 let worst = 0;
-await Promise.all([1440, 390].flatMap((w) => ["3d", "svg"].map(async (kind) => {
+await Promise.all([1440, 390].flatMap((w) => (w > 800 ? ["3d", "svg"] : ["svg"]).map(async (kind) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: w > 800 ? 900 : 844 }, deviceScaleFactor: w > 800 ? 1 : 2 });
   if (kind === "svg") await ctx.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
   const p = await ctx.newPage();
@@ -26,7 +26,7 @@ await Promise.all([1440, 390].flatMap((w) => ["3d", "svg"].map(async (kind) => {
       const before = seg % 2 ? null : alpha();
       director.hold(seg, u); await frames(45);
       const pen = window.__ink.pen;
-      const nib = pen ? pen.tip() : (() => { const m = document.querySelector(".s-pen svg g:last-child").getScreenCTM(); return { x: m.e, y: m.f }; })();
+      const nib = pen ? pen.tip() : (() => { const m = document.querySelector(".s-pen svg > g:last-of-type").getScreenCTM(); return { x: m.e, y: m.f }; })();
       if (seg % 2) {
         const q = line.getPointAtLength(line.getTotalLength() * u);
         return { d: Math.hypot(q.x - scrollX - nib.x, q.y - scrollY - nib.y), nib };

@@ -1,9 +1,14 @@
-import { LineSegment } from "./line";
-import { BASE_LEAN, type Nib, type PenView, type Segment } from "./types";
-import type { WriteSegment } from "./write";
+import { HopSegment, LineSegment } from "./line";
+import { APART, BASE_LEAN, penScale, type Nib, type PenView, type Segment, type Station } from "./types";
 
 const HEADING_BUDGET = 820; // ms from entering view to written; the promise is 900
 const CAP = 1.25; // how far above normal writing speed the pen may go when nothing is due
+const REST = 1100; // ms to cap the pen and lay it down
+const ease01 = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** The Instrument sheet, from 0 to 1 through its pin: lie flat, come apart, hold, reassemble, go back to work. */
+const instrument = (p: number) => ({ turn: ease01(0, 0.17, p) - ease01(0.88, 0.985, p), open: ease01(0.15, 0.37, p) - ease01(0.74, 0.9, p) });
+/** Fired on document when the pen signs off (detail true) or takes it back (false). */
+export const SIGNED_OFF = "ink:signed-off";
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /**
@@ -12,9 +17,9 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
  * except that a heading in view is always finished on time and nothing off screen is waited for.
  */
 export class Director {
-  private writes = new Set<WriteSegment>();
-  private lines: LineSegment[] = [];
-  private track: { seg: Segment; t0: number; t1: number; on: [number, number] }[] = [];
+  private writes = new Set<Station>();
+  private lines: (LineSegment | HopSegment)[] = [];
+  private track: { seg: Segment; t0: number; t1: number; on: [number, number]; from: number }[] = [];
   private due = new Map<Segment, number>();
   private views = new Set<PenView>();
   private svg: SVGSVGElement | null = null;
@@ -26,12 +31,17 @@ export class Director {
   private inked: number[] = [];
   private still = false;
   private held = false;
+  /** The pinned Instrument sheet, when it is pinned. */
+  private pin: { el: HTMLElement; top: number; travel: number } | null = null;
+  private pinAt = 0;
+  private rest = 0;
+  private off = false;
   private lean = BASE_LEAN;
   private prev: Nib | null = null;
   private mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   private cleanup: (() => void)[] = [];
 
-  add(seg: WriteSegment) {
+  add(seg: Station) {
     this.writes.add(seg);
     this.remeasure();
     return () => { this.writes.delete(seg); this.remeasure(); };
@@ -91,6 +101,8 @@ export class Director {
     this.svg = null;
     this.pos = this.speed = 0;
     this.prev = null;
+    this.rest = this.pinAt = 0;
+    this.off = false;
   }
 
   private remeasure() { this.dirty = true; this.wake(); }
@@ -103,26 +115,47 @@ export class Director {
     this.dirty = false;
     const at = this.locate(this.pos); // keep the pen on the same stroke when durations change
     const writes = [...this.writes]
-      .filter((w) => w.el.hasAttribute("data-ink-anchor"))
       .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     writes.forEach((w) => w.measure());
     const same = this.track.filter((t) => t.seg.kind === "write").map((t) => t.seg);
     if (same.length !== writes.length || same.some((s, i) => s !== writes[i])) {
       this.lines.forEach((l) => l.dispose());
-      this.lines = writes.slice(1).map((w, i) => new LineSegment(this.svg!, writes[i], w));
+      this.lines = writes.slice(1).map((w, i) => {
+        const group = w.el.closest("[data-ink-group]");
+        return group && group === writes[i].el.closest("[data-ink-group]") ? new HopSegment(writes[i], w) : new LineSegment(this.svg!, writes[i], w);
+      });
     }
     this.lines.forEach((l) => l.measure());
 
     const vh = window.innerHeight, max = document.documentElement.scrollHeight - vh;
-    let t = 0;
+    const pin = document.querySelector<HTMLElement>("[data-ink-pin]");
+    const pinned = pin && getComputedStyle(pin.firstElementChild!).position === "sticky";
+    const early = vh * 0.45; // start turning while the sheet is still sliding into place
+    this.pin = pinned ? { el: pin, top: pin.getBoundingClientRect().top + window.scrollY - early, travel: pin.offsetHeight - vh + early } : null;
+    if (pin && !this.pin) for (const v of ["--turn", "--open"]) pin.style.removeProperty(v);
+    let t = 0, before = 0;
     this.track = [];
     writes.forEach((w, i) => {
-      const enter = clamp((w.top + w.bottom) / 2 - vh * 0.88, 0, Math.max(0, max - 2));
+      const enter = Math.max(before, clamp((w.top + w.bottom) / 2 - vh * 0.88, 0, Math.max(0, max - 2)));
+      before = enter;
       if (i) {
         const l = this.lines[i - 1];
-        this.track.push({ seg: l, t0: t, t1: (t += l.dur), on: [clamp(l.start[1] - vh * 0.55, 0, enter - 1), enter] });
+        let begin = clamp(l.start[1] - vh * 0.55, 0, Math.max(0, enter - 1)), from = 0;
+        if (this.pin && l instanceof LineSegment && l.start[1] <= this.pin.top + vh && l.end[1] > this.pin.top + this.pin.travel) {
+          // While the pen is in pieces it cannot write: the line waits, then resumes where the reader is
+          begin = Math.min(enter - 1, this.pin.top + this.pin.travel * 0.98);
+          from = l.uAbove(begin + vh * 0.5);
+        }
+        const figure = l instanceof LineSegment && writes[i - 1].el.closest("[data-ink-group]");
+        if (figure) {
+          // Passing under a study, the barrel would lie across its text: go straight on to the margin
+          const small = document.documentElement.clientWidth < 760, box = (small ? figure : figure.parentElement!).getBoundingClientRect();
+          begin = Math.min(begin, this.track.at(-1)!.on[0]);
+          from = l.uAbove(box.bottom + window.scrollY + (small ? 58 : 165));
+        }
+        this.track.push({ seg: l, t0: t, t1: (t += l.dur), on: [begin, enter], from });
       }
-      this.track.push({ seg: w, t0: t, t1: (t += w.dur), on: [enter, enter] });
+      this.track.push({ seg: w, t0: t, t1: (t += w.dur), on: [enter, enter], from: 0 });
     });
     const again = at && this.track.find((s) => s.seg === at.seg);
     if (again) this.pos = again.t0 + at.u * (again.t1 - again.t0);
@@ -142,11 +175,11 @@ export class Director {
       const { seg, on } = s;
       if (seg.signing) { goal = s.t1; continue; }
       if (seg.kind === "line") {
-        const u = clamp((y - on[0]) / Math.max(1, on[1] - on[0]));
-        if (u > 0) goal = Math.max(goal, s.t0 + u * (s.t1 - s.t0));
+        const u = s.from + (1 - s.from) * clamp((y - on[0]) / Math.max(1, on[1] - on[0]));
+        if (y > on[0]) goal = Math.max(goal, s.t0 + u * (s.t1 - s.t0));
       } else if (y >= on[0]) {
         goal = s.t1;
-        if (!this.due.has(seg)) this.due.set(seg, now + HEADING_BUDGET);
+        if (!this.due.has(seg)) this.due.set(seg, now + (seg.budget ?? HEADING_BUDGET));
       } else this.due.delete(seg);
     }
     return goal;
@@ -200,6 +233,11 @@ export class Director {
     }
 
     const nib = this.ink();
+    const end = this.track.at(-1)!.t1, off = this.pos >= end && this.track.length > 1;
+    if (off !== this.off) {
+      this.off = off;
+      document.dispatchEvent(new CustomEvent(SIGNED_OFF, { detail: off }));
+    }
     const moving = this.pose(nib, y, vh, dt);
     if (this.speed !== 0 || moving) this.wake();
     else this.last = 0;
@@ -225,6 +263,16 @@ export class Director {
     const vx = this.prev ? (nib.x - this.prev.x) / dt : 0;
     this.prev = nib;
     const ease = 1 - Math.exp(-dt / 160);
+    const w = document.documentElement.clientWidth, p = this.pin ? clamp((y - this.pin.top) / this.pin.travel) : 0;
+    this.pinAt += (p - this.pinAt) * (1 - Math.exp(-dt / 110));
+    if (Math.abs(p - this.pinAt) < 0.0005) this.pinAt = p;
+    const { turn, open } = instrument(this.pinAt);
+    if (this.pin) {
+      this.pin.el.style.setProperty("--turn", turn.toFixed(4));
+      this.pin.el.style.setProperty("--open", open.toFixed(4));
+    }
+    const restTo = this.off && !this.still && !this.held ? 1 : 0;
+    this.rest = restTo ? Math.min(1, this.rest + dt / REST) : Math.max(0, this.rest - dt / 260);
     const lean = this.still ? BASE_LEAN : BASE_LEAN + clamp(vx * 5, -8, 8);
     this.lean += (lean - this.lean) * ease;
     // Parallax only while the pen rests on the first sheet, so the nib never leaves wet ink
@@ -233,9 +281,21 @@ export class Director {
     this.mouse.sx += (tx - this.mouse.sx) * ease * (rest ? 1 : 3) ;
     this.mouse.sy += (ty - this.mouse.sy) * ease * (rest ? 1 : 3);
     if (!rest && this.speed !== 0) { this.mouse.sx *= 0.6; this.mouse.sy *= 0.6; }
-    const pose = { x: nib.x, y: nib.y - y, lift: nib.lift, lean: this.lean, shiftX: this.mouse.sx, shiftY: this.mouse.sy };
+    const laid = ease01(0, 0.75, this.rest), cap = ease01(0.3, 1, this.rest), size = penScale(w), small = w < 760;
+    let px = nib.x + laid * (small ? -50 : 225), py = nib.y - y + laid * (small ? 132 : 58), scale = size, angle = this.lean + laid * 41;
+    if (turn > 0 && this.pin) {
+      const box = this.pin.el.firstElementChild!.firstElementChild!.getBoundingClientRect(), unit = box.width / APART;
+      scale = size + (unit - size) * Math.max(open, turn * 0.6);
+      const x0 = box.left + box.width / 2 - 65 * scale;
+      px += (x0 + (box.left - x0) * open - px) * turn;
+      py += (box.top + box.height / 2 - py) * turn;
+      angle += (90 - angle) * turn;
+    }
+    const pose = {
+      x: px, y: py, lift: Math.max(nib.lift, laid * 0.5, turn), lean: angle, shiftX: this.mouse.sx, shiftY: this.mouse.sy, turn, open, cap, scale,
+    };
     this.views.forEach((v) => v.show(pose));
-    return Math.abs(lean - this.lean) > 0.05 || Math.abs(tx - this.mouse.sx) > 0.05 || Math.abs(ty - this.mouse.sy) > 0.05;
+    return Math.abs(lean - this.lean) > 0.05 || Math.abs(tx - this.mouse.sx) > 0.05 || Math.abs(ty - this.mouse.sy) > 0.05 || p !== this.pinAt || this.rest !== restTo;
   }
 
   /** Resolves once the opening signature is on the paper. */

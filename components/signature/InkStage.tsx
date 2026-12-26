@@ -10,6 +10,7 @@ type QaWindow = Window & { __ink?: { director: typeof director; pen: Pen3D | nul
 function canUse3D() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
   if (connection?.saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (window.innerWidth < 760) return false; // the 3D pen is mostly off a phone's screen, and starting it stalls slow ones
   return typeof WebGL2RenderingContext !== "undefined";
 }
 
@@ -20,10 +21,11 @@ export default function InkStage() {
   const svg = useRef<SVGSVGElement>(null);
   const body = useRef<SVGGElement>(null);
   const shade = useRef<SVGGElement>(null);
+  const cap = useRef<SVGGElement>(null);
 
   useEffect(() => {
     let alive = true;
-    const flat = new SvgPen(svg.current!, body.current!, shade.current!);
+    const flat = new SvgPen(svg.current!, body.current!, shade.current!, cap.current!);
     director.start(line.current!);
     director.addView(flat);
 
@@ -42,12 +44,13 @@ export default function InkStage() {
       let pen: Pen3D;
       try {
         // Throws without hardware WebGL; the SVG pen is the better pen there
-        pen = new Pen3D(canvas, () => { director.removeView(pen); canvas.remove(); director.addView(flat); });
+        pen = new Pen3D(canvas, () => { director.removeView(pen); canvas.remove(); director.addView(flat); delete document.documentElement.dataset.pen; });
         await pen.prepare();
       } catch { canvas.remove(); return; }
       if (!alive) { pen.dispose(); canvas.remove(); return; }
       director.addView(pen);
       director.removeView(flat);
+      document.documentElement.dataset.pen = "3d";
       if (qa) (window as QaWindow).__ink!.pen = pen;
     };
     const t = window.setTimeout(load, 250); // the hero has started writing by now
@@ -56,6 +59,7 @@ export default function InkStage() {
       alive = false;
       window.clearTimeout(t);
       director.stop();
+      delete document.documentElement.dataset.pen;
       stage.querySelectorAll("canvas").forEach((c) => c.remove());
     };
   }, []);
@@ -86,6 +90,10 @@ export default function InkStage() {
               <path d="M-6.4-46H6.4V-47.6H-6.4Z" fill="url(#pen-silver)" />
               <path d="M-6.3-47.6H6.3L6.8-76L6.5-94L4.5-125H-4.5L-6.5-94L-6.8-76Z" fill="url(#pen-lacquer)" />
               <path d="M-4.6-125H4.6L3.4-129Q0-131.4-3.4-129Z" fill="url(#pen-silver)" />
+              <g ref={cap} style={{ visibility: "hidden" }}>
+                <path d="M-7.3-47H7.3L7.7-27 7.4-3 6.4 9 5.4 13H-5.4L-6.4 9-7.4-3-7.7-27Z" fill="url(#pen-lacquer)" />
+                <path d="M-7.7-46H7.7V-43H-7.7ZM-5.4 13H5.4L3.4 16.6Q0 17.6-3.4 16.6Z" fill="url(#pen-silver)" />
+              </g>
             </g>
           </g>
         </svg>

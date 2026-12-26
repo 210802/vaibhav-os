@@ -109,4 +109,70 @@ export const PERSON = {
   ],
 };
 
-export const LETTER = { heading: "Write to me", linkedin: "LinkedIn", github: "GitHub" };
+export const LETTER = {
+  heading: "Write to me",
+  invitation: "If you have a system to build, or one that needs checking, I would like to hear about it.",
+  button: "Write to me",
+  copy: "Copy address",
+  copied: "Copied",
+  linkedin: "LinkedIn",
+  github: "GitHub",
+};
+
+export const STUDIES = {
+  heading: "Two studies",
+  pragma: {
+    name: "PRAGMA",
+    lead: "Lenders look hard at a business before the loan, and rarely after. PRAGMA keeps looking.",
+    chart: { label: "One business, 12 weeks", note: "Illustrative data", alt: "A line holds steady for seven weeks, then drops sharply. The drop is circled and marked: Sudden drop." },
+    points: [
+      "Rules flag sudden drops, sustained declines, missed filings and missing data. Each flag carries a severity and a reason.",
+      "Scoring runs weekly.",
+      "No report goes out without human approval.",
+      "Access is role-based and rate-limited.",
+    ],
+  },
+  lifeos: {
+    name: "LifeOS",
+    lead: "Drag from the sketch to the app.",
+    range: "Reveal the sketch or the finished app",
+    sketch: "Sketch",
+    app: "App",
+    closing: "First-time users liked the design but didn’t understand what it was for.",
+  },
+  vwap: {
+    name: "A note on VWAP Terminal",
+    body: [
+      "A failed login silently fell back to guest access and returned about 18 trading days of data. I traced it, made it stop with a clear error, and wrote down the cause and the fix.",
+      "I also checked the holiday calendar against 562 trading days and corrected 13 errors.",
+    ],
+  },
+};
+
+export const INSTRUMENT: { part: "nib" | "feed" | "grip" | "converter" | "ink" | "barrel" | "cap"; label: string; group: string; skills: string }[] = [
+  { part: "nib", label: "Nib", group: "Interface", skills: "React, Next.js, HTML, CSS" },
+  { part: "feed", label: "Feed", group: "APIs", skills: "FastAPI, Spring Boot, REST, WebSockets, OpenAPI" },
+  { part: "grip", label: "Grip", group: "Security", skills: "JWT, role-based access, input validation, row-level security" },
+  { part: "converter", label: "Converter", group: "Data", skills: "PostgreSQL, MySQL, Pandas, NumPy" },
+  { part: "ink", label: "Ink", group: "AI", skills: "OpenAI and Gemini APIs, evaluation" },
+  { part: "barrel", label: "Barrel", group: "Languages", skills: "Python, Java, JavaScript, SQL" },
+  { part: "cap", label: "Cap", group: "Shipping", skills: "Docker, Git, CI/CD, Linux, AWS, GCP" },
+];
+
+export const RECORD = {
+  heading: "The record",
+  entries: [
+    {
+      when: "Apr – Jun 2025",
+      what: "Software Engineering Intern",
+      where: "Capgemini Technology Services",
+      body: "Built an on-demand car-wash booking platform: four Spring Boot microservices (users, cars, bookings, payments), API gateway, service discovery, MySQL and a React front end. JWT login and role-based access. APIs documented with Swagger.",
+    },
+    {
+      when: "Aug 2021 – Nov 2025",
+      what: "B.Tech, Computer Science and Engineering",
+      where: "Lovely Professional University",
+      body: "",
+    },
+  ],
+};

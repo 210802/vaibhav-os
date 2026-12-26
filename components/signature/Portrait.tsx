@@ -33,7 +33,7 @@ export default function Portrait({ label }: { label: string }) {
         off[j] += ex * ease;
         off[j + 1] += ey * ease;
         if (Math.abs(ex) + Math.abs(ey) > 0.05) moving = true;
-        const X = (x + off[j]) * k, Y = (y + off[j + 1]) * k, R = (d[i + 2] / 10) * k;
+        const X = (x + off[j]) * k, Y = (y + off[j + 1]) * k, R = (d[i + 2] / 100) * k;
         ctx.moveTo(X + R, Y);
         ctx.arc(X, Y, R, 0, 6.2832);
       }
