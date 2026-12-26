@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 await Promise.all([1440, 390].flatMap((w) => ["light", "dark"].map(async (scheme) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: w > 800 ? 900 : 844 }, colorScheme: scheme, reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  await page.goto(base + "/", { waitUntil: "load" });
+  await page.goto(base + "/?edition=comic", { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   for (const id of ids) {
     await page.evaluate((i) => document.getElementById(i)?.scrollIntoView({ behavior: "instant" }), id);

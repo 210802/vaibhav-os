@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("edition");
   const asked = q === "signature" || q === "comic" ? q : null;
-  const edition = asked ?? (req.cookies.get("edition")?.value === "signature" ? "signature" : "comic");
+  const edition = asked ?? (req.cookies.get("edition")?.value === "comic" ? "comic" : "signature");
   const url = req.nextUrl.clone();
   url.pathname = edition === "signature" ? "/signature" : "/";
   const res = edition === "signature" ? NextResponse.rewrite(url) : NextResponse.next();

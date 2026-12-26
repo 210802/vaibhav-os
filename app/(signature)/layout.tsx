@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: META.title,
   description: META.description,
   alternates: { canonical: "/" },
-  openGraph: { title: META.title, description: META.description, type: "website", url: "/?edition=signature", images: [{ url: "/og-signature.png", width: 1200, height: 630 }] },
+  openGraph: { title: META.title, description: META.description, type: "website", url: "/", images: [{ url: "/og-signature.png", width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image" },
 };
 

@@ -15,7 +15,11 @@ await Promise.all([
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && errors.push(m.text()));
     await p.goto(base + "/");
-    check("first visit is comic", (await edition(p)) === "comic");
+    check("first visit is Signature", (await edition(p)) === "signature");
+    await toggle(p);
+    check("toggle opens comic at /", (await edition(p)) === "comic" && (await path(p)) === "/", await path(p));
+    await p.reload();
+    check("reload stays on comic", (await edition(p)) === "comic");
     await p.waitForTimeout(3200); // the comic preloader covers the toggle
     await toggle(p);
     check("toggle opens Signature at /", (await edition(p)) === "signature" && (await path(p)) === "/", await path(p));
@@ -29,17 +33,21 @@ await Promise.all([
   })(),
   (async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
-    await p.goto(base + "/#products");
+    await p.goto(base + "/?edition=comic#products");
+    check("?edition=comic without a cookie", (await edition(p)) === "comic");
     await p.waitForTimeout(3200);
     await toggle(p);
-    check("toggle from /#products", (await edition(p)) === "signature" && (await path(p)) === "/", await path(p));
+    check("toggle from #products", (await edition(p)) === "signature" && (await path(p)) === "/", await path(p));
   })(),
   (async () => {
     const ctx = await browser.newContext(), p = await ctx.newPage();
-    await p.goto(base + "/?edition=signature");
-    check("?edition=signature without a cookie", (await edition(p)) === "signature");
+    await p.goto(base + "/?edition=comic");
     await p.goto(base + "/");
-    check("/ remembers it", (await edition(p)) === "signature");
+    check("/ remembers comic", (await edition(p)) === "comic");
+    await p.goto(base + "/?edition=signature");
+    check("?edition=signature beats the comic cookie", (await edition(p)) === "signature");
+    await p.goto(base + "/");
+    check("/ remembers Signature", (await edition(p)) === "signature");
   })(),
   (async () => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
