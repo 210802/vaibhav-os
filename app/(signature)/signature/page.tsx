@@ -1,4 +1,6 @@
 import EditionToggle from "@/components/edition/EditionToggle";
+import Handwritten from "@/components/signature/Handwritten";
+import InkStage from "@/components/signature/InkStage";
 import NightToggle from "@/components/signature/NightToggle";
 import { FOUNDER } from "@/lib/data";
 import { HEADER, HERO, LETTER, PROJECTS, WORKS } from "@/lib/signature";
@@ -15,7 +17,7 @@ export default function SignaturePage() {
 
       <main>
         <section id="signature" className="s-sheet s-hero">
-          <h1>Vaibhav Tripathi</h1>
+          <Handwritten phrase="Vaibhav Tripathi" as="h1" signing />
           <div className="s-intro">
             <p>{HERO.intro}</p>
             <p className="s-hero-links">
@@ -30,7 +32,7 @@ export default function SignaturePage() {
         </section>
 
         <section id="works" className="s-sheet">
-          <h2>The Works</h2>
+          <Handwritten phrase="The Works" as="h2" className="s-hand-heading" />
           <ol className="s-ledger">
             {PROJECTS.map((p) => (
               <li key={p.id} className="s-entry">
@@ -59,7 +61,7 @@ export default function SignaturePage() {
         </section>
 
         <section id="letter" className="s-sheet s-letter">
-          <h2>Write to me</h2>
+          <Handwritten phrase="Write to me" as="h2" className="s-hand-heading" />
           <p className="s-letter-links">
             <a className="s-link" href={`mailto:${FOUNDER.email}`}>{FOUNDER.email}</a>
             <a className="s-link" href={FOUNDER.linkedin} target="_blank" rel="noopener">{LETTER.linkedin}</a>
@@ -67,6 +69,8 @@ export default function SignaturePage() {
           </p>
         </section>
       </main>
+
+      <InkStage />
     </div>
   );
 }
