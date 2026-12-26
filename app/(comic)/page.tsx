@@ -1,4 +1,5 @@
 import { Preloader, CursorTrail, ChapterRail, ThemeToggle } from "@/components/system/chrome";
+import ComicEditionToggle from "@/components/edition/ComicEditionToggle";
 import { Marquee } from "@/components/motion/signature";
 import { MARQUEE_WORDS } from "@/lib/data";
 import Ch01Opening from "@/components/chapters/Ch01Opening";
@@ -17,6 +18,7 @@ export default function Home() {
       <Preloader />
       <CursorTrail />
       <ThemeToggle />
+      <ComicEditionToggle />
       <ChapterRail />
 
       <Ch01Opening />

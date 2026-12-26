@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Space_Grotesk, Space_Mono, Permanent_Marker, Caveat } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import SmoothScroll from "@/components/providers/SmoothScroll";
+import { EDITION_TRANSITION_CSS } from "@/lib/edition-head";
 import "./globals.css";
 
 const display = Anton({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -33,6 +34,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: EDITION_TRANSITION_CSS }} />
+      </head>
       <body
         className={`${display.variable} ${body.variable} ${mono.variable} ${marker.variable} ${hand.variable} grain overflow-x-hidden`}
       >
